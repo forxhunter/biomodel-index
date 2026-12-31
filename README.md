@@ -2,7 +2,7 @@
 
 Compare biological AI models on the task you care about and trace each score to its source. The English and Chinese interface runs locally in a browser. No sign-in, API key or model downloads.
 
-[Download the offline HTML](https://github.com/forxhunter/biomodel-index/releases/latest/download/BioModel-Index.html) · [Check the data sources](docs/SOURCES.md) · [Contribute](CONTRIBUTING.md)
+[Open BioModel Index](https://forxhunter.github.io/biomodel-index/) · [Download the offline HTML](https://github.com/forxhunter/biomodel-index/releases/latest/download/BioModel-Index.html) · [Check the data sources](docs/SOURCES.md) · [Contribute](CONTRIBUTING.md)
 
 ![The protein structure leaderboard with separate results for protein pairs, antibody interfaces and ligand interfaces](docs/overview.png)
 

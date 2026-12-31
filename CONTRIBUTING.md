@@ -34,3 +34,11 @@ Check the two languages at 390, 768, 1024, 1280 and 1440 CSS pixels. Try keyboar
 ## Send a pull request
 
 Fork the repository, create a topic branch, commit your changes and open a pull request. Describe what changed, where the evidence comes from and how you checked it. Maintainers review data and code before merging. Submitting a contribution confirms that you can provide it under the project's [MITNC-1.0 terms](LICENSE), with all applicable third-party notices preserved.
+
+## Website updates
+
+The [project site](https://forxhunter.github.io/biomodel-index/) is published by [GitHub Actions](https://github.com/forxhunter/biomodel-index/actions/workflows/pages.yml) from this repository. A push to `main` that changes the site, build scripts, data checks, license or publishing workflow triggers a deployment. Pull requests do not deploy.
+
+The workflow checks the data, regenerates the source notes and stops if they differ from the committed file. It builds the same single HTML file used in releases, publishes it as `index.html` and checks the live file against that build. Keep all public content in this project. The personal homepage is managed separately.
+
+After a weekly data update, check the workflow for the pushed commit and the release download. If delivery fails, inspect the failed job before rerunning **Publish BioModel Index** on the current `main`. A retry requires no data edits or new release.
