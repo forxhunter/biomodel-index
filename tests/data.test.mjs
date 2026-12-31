@@ -73,3 +73,54 @@ test('Top sets agree with the reported summary', () => {
   }
   assert.equal(resolution[0][7], 96);
 });
+
+test('Supervised assays stay separate from zero-shot results', () => {
+  const cv = boards.gymcv;
+  assert.equal(cv.rows.length, 11);
+  assert.deepEqual(cv.rows.find((r) => r[0] === 'Kermut').slice(2), [0.657, 0.745, 0.633, 0.593]);
+  assert.deepEqual(
+    cv.rows.find((r) => r[0] === 'One-Hot Encodings').slice(2),
+    [0.221, 0.582, 0.022, 0.059],
+  );
+  for (const [, , average, random, modulo, contiguous] of cv.rows) {
+    assert.ok(Math.abs(average - (random + modulo + contiguous) / 3) <= 0.001001);
+  }
+  assert.notEqual(cv.url, boards.gym.url);
+});
+test('RNAGym excludes the later cutoff, preserves failed-run denominators and keeps signed scores', () => {
+  for (const [id, n, models] of [
+    ['rnamono', 967, 8],
+    ['rnamulti', 455, 5],
+  ]) {
+    const b = boards[id];
+    assert.equal(b.rows.length, models);
+    assert.equal(b.labels[0][0], 'ΔTM');
+    assert.equal(!!b.lower, false);
+    for (const [name, completion, dtm, tm] of b.rows) {
+      assert.notEqual(name, 'Boltz-2');
+      const [completed, total] = completion.split('/').map(Number);
+      assert.ok(completed <= n && total === n);
+      assert.ok(dtm < 0 && tm > 0 && tm <= 1);
+    }
+  }
+  assert.equal(boards.rnamono.rows.find((r) => r[0] === 'RhoFold+')[1], '868/967');
+  assert.equal(boards.rnamulti.rows[0][2], -0.09680244833217179);
+});
+test('PathoROB uses only the original cohort and keeps the source mean', () => {
+  assert.equal(boards.pathorob.rows.length, 20);
+  assert.deepEqual(boards.pathorob.rows[0], ['Virchow2', '', 0.861, 0.822, 0.806, 0.955]);
+  for (const [name, , avg, tcga, cam, esca] of boards.pathorob.rows) {
+    assert.ok(
+      ![
+        'METTLE 1.5',
+        'Atlas 2',
+        'RudolfV 2-S',
+        'RudolfV 2',
+        'RudolfV 2-B',
+        'GenBio-PathFM',
+        'H-optimus-1',
+      ].includes(name),
+    );
+    assert.ok(Math.abs(avg - (tcga + cam + esca) / 3) <= 0.001001);
+  }
+});

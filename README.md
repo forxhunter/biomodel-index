@@ -9,6 +9,9 @@ Compare biological AI models on the task you care about and trace each score to 
 ## Start with a biological question
 
 - **Which models rank protein mutations well?** Search for “mutation”. Use ProteinGym to compare activity, binding or stability. Filter by model family or compare single and multiple substitutions.
+- **What changes when the test split changes?** Search for Kermut and open supervised variant effects. Compare the same method on random, modulo and contiguous splits.
+- **Does a model beat a historical structure match?** Search for RNAGym. Read ΔTM alongside TM, separately for monomers and multimer chains.
+- **Are tissue features sensitive to collection site?** Open PathoROB to compare robustness across medical centers.
 - **How do results change with training labels?** Open DNA and compare full data, 10-shot and 1-shot scores on GENEB.
 - **Can the benchmark tell the leaders apart?** Open Ranking reliability. The observed lead and the gap needed to distinguish two leaders share a scale within each evaluation. See the confidence set for the best model separately.
 
@@ -16,7 +19,7 @@ Choose a task by clicking its title or press Ctrl+K or ⌘K. Select two to four 
 
 ## What the scores mean
 
-The 31 December 2026 snapshot has 13 views, 282 entries and 1,692 score values across proteins, DNA, RNA, single cells, small molecules and pathology. One model can appear in several views. All scores come from public tables or repository reports. The index preserves the reported test sets, model versions and units. It does not combine them into a single model ranking.
+The 31 December 2026 v0.2.0 snapshot has 17 views, 326 entries and 1,842 score values across proteins, DNA, RNA, single cells, small molecules and pathology. One model can appear in several views. All scores come from public tables or repository reports. The index preserves the reported test sets, model versions and units. It does not combine them into a single model ranking.
 
 The reliability page summarizes 16 evaluations from [Cai et al., Extended Data Table 2](https://arxiv.org/pdf/2612.40659#page=31). Different candidate sets and scoring procedures can change the result. For example, the ProteinGym leaderboard here has 97 entries, while the zero-shot analysis covers 96. The uncertainty estimates apply to the analysis that produced them.
 
@@ -30,12 +33,14 @@ cd biomodel-index
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site
 ```
 
-Open [localhost](http://127.0.0.1:8000/). To run 17 data checks and build the offline file with Node.js 22 or later, run
+Open [localhost](http://127.0.0.1:8000/). To run the data checks and build the offline file with Node.js 22 or later, run
 
 ```sh
 node tests/data.test.mjs
 node scripts/build.mjs
 ```
+
+The [change log](CHANGELOG.md) records coverage changes. To recheck every score added in v0.2.0 against pinned GitHub tables, run `python3 scripts/verify_tables.py` with network access. The data tests and HTML build run offline.
 
 ## Contribute
 

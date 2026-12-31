@@ -247,6 +247,77 @@
         '从组织图像特征预测表达量。使用 256 个主成分和岭回归。含 ResNet50 参照共 26 个条目，平均值沿用原表。',
       ],
     },
+    gymcv: {
+      group: 'protein',
+      source: 'ProteinGym',
+      digits: 3,
+      url: 'https://github.com/OATML-Markslab/ProteinGym/blob/144fe22b07dfaeec2b366f2346203a9838a55b4c/benchmarks/DMS_supervised/substitutions/Spearman/Summary_performance_DMS_substitutions_Spearman.csv',
+      title: ['Supervised variant effects', '有监督突变效应'],
+      metric: ['Spearman correlation', 'Spearman 秩相关'],
+      meta: ['217 substitution assays · Five-fold validation', '217 项替换测量 · 五折验证'],
+      labels: [
+        ['Average', '平均'],
+        ['Random', '随机'],
+        ['Modulo', '按位置取模'],
+        ['Contiguous', '连续区段'],
+      ],
+      rows: DATA.gymcv,
+      note: [
+        'Each model uses labeled variants. Five-fold validation holds out random variants, positions grouped by index modulo five, or contiguous position blocks. Within a split the source averages assays by protein and function, then proteins within each function and finally functions equally. The reported overall score averages the three split schemes before rounding. Compare models within one column. Zero-shot predictions use a different protocol.',
+        '模型使用带标签的突变样本。五折验证分别按随机样本、位点编号对五取模和连续位置区段留出。每种划分先按蛋白质与功能汇总测量，再在功能内平均各蛋白，最后等权平均各功能。总分为三种划分在舍入前的平均值。请在同一列内比较，零样本榜单采用不同协议。',
+      ],
+    },
+    ...Object.fromEntries(
+      ['rnamono', 'rnamulti'].map((id, i) => [
+        id,
+        {
+          group: 'rna',
+          source: 'RNAGym v0.2',
+          digits: 4,
+          url: 'https://github.com/MarksLab-DasLab/RNAGym/blob/f765f765fb127b877ee88fde45f798792d24c8ed/leaderboard/3d/leaderboard.csv',
+          title: i
+            ? ['RNA multimer structure', 'RNA 多聚体结构']
+            : ['RNA monomer structure', 'RNA 单体结构'],
+          metric: ['RNA fold similarity', 'RNA 折叠相似度'],
+          labels: [
+            ['ΔTM', 'ΔTM'],
+            ['TM score', 'TM 分数'],
+          ],
+          meta: i
+            ? ['455 chains · 190 clusters', '455 条链 · 190 个簇']
+            : ['967 structures · 175 clusters', '967 个结构 · 175 个簇'],
+          rows: DATA[id],
+          note: [
+            (i
+              ? 'Each chain in a multimer is evaluated separately. '
+              : 'Monomers use the best experimental match for each sequence. ') +
+              'RNA3DB 2026-01-05 targets released after 12 January 2023. TM measures fold similarity. ΔTM subtracts the similarity of the closest PDB match available before each model’s cutoff. Negative values fall below that reference. Scores average within 50% identity clusters, then across clusters. The ratio below each model shows completed predictions. Failures count as zero under the source protocol. The v0.2 branch flags 128 targets within the Boltz-2 training window, so that entry is excluded. Model inputs and compute vary.',
+            (i ? '多聚体逐条链评价。' : '单体对同一序列取最匹配的实验结构。') +
+              '取 RNA3DB 2026-01-05 版中 2023 年 1 月 12 日后公开的目标。TM 衡量折叠相似度。ΔTM 从预测 TM 中减去该模型训练截止日前最接近的 PDB 参照得分，负数表示低于该参照。先在 50% 一致性簇内平均，再跨簇平均。模型名称下方的比值为完成数与总数，失败项按原协议计零。v0.2 分支指出有 128 个目标落入 Boltz-2 的训练时间窗，因此排除该条目。各模型输入和算力预算不统一。',
+          ],
+        },
+      ]),
+    ),
+    pathorob: {
+      group: 'path',
+      source: 'PathoROB',
+      digits: 3,
+      url: 'https://github.com/bifold-pathomics/PathoROB/blob/901c0ed3cc11399a455e026bc2208e00799f9c79/README.md#leaderboard-robustness-index',
+      title: ['Robustness across medical centers', '跨医疗中心稳健性'],
+      metric: ['Robustness index', '稳健性指数'],
+      meta: ['20 original models · 3 cohorts', '原研究 20 个模型 · 3 组数据'],
+      labels: [
+        ['Average', '平均'],
+        ['TCGA 2×2', 'TCGA 2×2'],
+        ['Camelyon', 'Camelyon'],
+        ['Tolkach ESCA', 'Tolkach ESCA'],
+      ],
+      rows: DATA.pathorob,
+      note: [
+        'Higher values indicate that tissue class is more prominent than medical center in the representation. The index measures representation robustness. It does not measure diagnostic accuracy. The average covers TCGA 2×2, Camelyon and Tolkach ESCA. Only the 20 models evaluated in the original study are ranked here. Seven independently evaluated or externally reported entries are excluded. Ranks are recomputed within this subset.',
+        '值越高，表示特征空间中组织类别相对医疗中心来源更突出。该指数衡量表征稳健性，不能解释为诊断准确率。平均值覆盖 TCGA 2×2、Camelyon 和 Tolkach ESCA。只保留原研究共同评测的 20 个模型，排除 7 个外部报告或另行计算的条目，名次在保留范围内重算。',
+      ],
+    },
   };
   const resolution = [
     ['ProteinGym · Zero-shot', 'Fisher z', 186, 0.0051, 0.017, 2, 2, 96],

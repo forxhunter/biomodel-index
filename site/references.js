@@ -35,6 +35,16 @@
       'NeurIPS · 2024',
       'https://arxiv.org/abs/2406.16192',
     ],
+    'RNAGym v0.2': [
+      'RNAGym: Large-scale Benchmarks for RNA Fitness and Structure Prediction',
+      'bioRxiv · 2025',
+      'https://doi.org/10.1101/2025.06.16.660049',
+    ],
+    PathoROB: [
+      'Towards robust foundation models for digital pathology',
+      'Nature Communications · 2026',
+      'https://doi.org/10.1038/s41467-026-73923-2',
+    ],
     'Cai et al.': [
       'Experimental design and scoring shape model rankings across biological AI benchmarks',
       'arXiv · 2026 · Preprint',
@@ -98,6 +108,26 @@
       'Predict gene expression from tissue images',
       '用组织图像预测基因表达',
       'histology spatial transcriptomics pathology 空间转录组 病理',
+    ],
+    gymcv: [
+      'Compare supervised mutation scores across splits',
+      '比较监督学习下不同划分的突变预测',
+      'supervised substitution ProteinGym split Kermut ProteinNPT cross-validation DMS 突变 划分 五折 蛋白质',
+    ],
+    rnamono: [
+      'Predict a single RNA fold',
+      '预测 RNA 单体的三维结构',
+      'RNA3DB 3D folding tertiary monomer TM ΔTM 单链 三级结构 核酸',
+    ],
+    rnamulti: [
+      'Predict RNA folds in a multimer',
+      '预测多聚体中的 RNA 链结构',
+      'RNA3DB 3D folding tertiary complex multimer TM ΔTM 多链 三级结构 复合物',
+    ],
+    pathorob: [
+      'Check whether tissue embeddings reflect the medical center',
+      '检查组织表征是否受医疗中心差异影响',
+      'PathoROB histology robustness center confounding bias shortcut pathology 稳健性 跨医院 偏差 捷径 病理 组织',
     ],
   };
   const directory = [

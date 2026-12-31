@@ -31,4 +31,5 @@ html +=
   '\n<!-- Inter font notices\n' +
   text('assets/inter-license.txt').replaceAll('--', '- -') +
   '\n-->\n';
+html += '\n<!--\n' + text('assets/table-notices.txt').replaceAll('--', '- -') + '\n-->\n';
 writeFileSync(resolve(root, 'BioModel-Index.html'), html);

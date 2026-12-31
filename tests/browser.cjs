@@ -149,6 +149,42 @@ const { chromium } = require('playwright'),
     await click('lang');
     expect((await p.locator('html').getAttribute('lang')) === 'zh-CN', 'lang');
     await click('lang');
+    for (const [id, query, leader, rows, score] of [
+      ['gymcv', 'Kermut', 'Kermut', 11, '0.657'],
+      ['rnamono', 'RNA 单体的三维结构', 'Protenix-v1', 8, '-0.10821418794717888'],
+      ['rnamulti', '多聚体中的 RNA', 'AlphaFold 3', 5, '-0.09680244833217179'],
+      ['pathorob', 'PathoROB', 'Virchow2', 20, '0.861'],
+    ]) {
+      await click('search');
+      await p.fill('#find', query);
+      await p.locator('#matches a[href="#boards/' + id + '"]').click();
+      await p.waitForURL('**#boards/' + id);
+      await p.waitForFunction((id) => key === id, id);
+      expect(
+        (await p.locator('.rank tbody .model').first().innerText()).includes(leader),
+        id + ' sort order',
+      );
+      const file = p.waitForEvent('download');
+      await click('csv');
+      const exported = fs.readFileSync(await (await file).path(), 'utf8');
+      expect(
+        exported.trim().split('\n').length === rows + 1 &&
+          exported.includes(score) &&
+          exported.includes('/blob/'),
+        id + ' CSV provenance',
+      );
+      if (id === 'rnamono') {
+        await qa('RNA monomer');
+        await click('next');
+        expect((await p.locator('.plot .negative').count()) === 2, 'last RNA page');
+        await click('prev');
+        await click('sort:0');
+        expect(
+          (await p.locator('.rank tbody .model').first().innerText()).includes('trRosettaRNA'),
+          'negative score sort',
+        );
+      }
+    }
     await go('reliability');
     await qa('reliability');
     await click('rel:4');

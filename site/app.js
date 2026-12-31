@@ -107,7 +107,7 @@ function paintShell() {
  <div class="headtools">${btn('search', ic('search') + '<span>' + L('Search tasks or models', '搜索任务或模型') + '</span><kbd>' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K') + '</kbd>', 'search', L('Search tasks or models', '搜索任务或模型'))}
  ${btn('lang', ic('lang', 17) + '<b>' + L('中文', 'EN') + '</b>', 'language', L('切换到中文', 'English'))}${btn('menu', ic('menu', 22), 'menub', L('Menu', '菜单'))}</div></div>`;
   $('#foot').innerHTML =
-    `<div class="linkrow"><a href="https://forxhunter.github.io/">Tianyu Wu</a>${link('https://github.com/forxhunter/biomodel-index', L('Contribute on GitHub', '在 GitHub 贡献'))}</div><span>${L('Data snapshot 31 Dec 2026', '数据快照 2026 年 12 月 31 日')}</span>`;
+    `<div class="linkrow"><a href="https://forxhunter.github.io/">Tianyu Wu</a>${link('https://github.com/forxhunter/biomodel-index', L('Contribute on GitHub', '在 GitHub 贡献'))}</div><span>${L('v0.2.0 · 31 Dec 2026', 'v0.2.0 · 2026 年 12 月 31 日')}</span>`;
 }
 function hero(title) {
   return `<section class="hero"><h1>${title}</h1></section>`;
@@ -241,7 +241,7 @@ function chartContents(sel) {
         `<button class="mrow" data-do="detail:${i}">${title(i)}${metrics
           .map((k) => {
             let v = val(i, k);
-            return `<span class="cell">${format(v)}<span class="track"><b style="background:${colors[k]};width:${Math.abs(perc(v) - perc(0))}%;left:${perc(Math.min(v, 0))}%"></b></span></span>`;
+            return `<span class="cell">${format(v)}<span class="track${min < 0 ? ' signed' : ''}" style="--zero:${perc(0)}%"><b style="background:${colors[k]};width:${Math.abs(perc(v) - perc(0))}%;left:${perc(Math.min(v, 0))}%"></b></span></span>`;
           })
           .join('')}</button>`,
     )

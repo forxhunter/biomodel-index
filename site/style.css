@@ -1347,6 +1347,13 @@ footer a {
     height: 4px;
     margin-top: var(--s1);
   }
+  .track.signed::after {
+    content: '';
+    position: absolute;
+    inset-block: -2px;
+    left: var(--zero);
+    border-left: 1px solid var(--ink);
+  }
   .track b {
     position: absolute;
     top: 0;
