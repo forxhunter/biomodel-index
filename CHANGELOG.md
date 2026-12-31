@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.0 · 2026-12-31
+
+Every leaderboard now shows the best score, lead over the next entry, median, last score and each entry’s gap to the leader. Selecting a metric always ranks the best results first. Error, time and memory favor lower values. Gaps use displayed scores, with percentage-point units for percentages. CSV exports include rank, ranking metric and gap.
+
+Each leaderboard, the reliability analysis and the source directory have stable public URLs and readable HTML tables or references without JavaScript. Existing hash links continue to open the corresponding views. The [sitemap](https://forxhunter.github.io/biomodel-index/sitemap.xml) is generated with every build. This release retains the v0.2.0 data and protocols.
+
 ## 0.2.0 · 2026-12-31
 
 The index now includes 17 views, 326 entries and 1,842 scores. This backfill adds 44 entries and 150 values from existing sources. No previously published score changed.

@@ -7,7 +7,7 @@ English and Chinese contributions are welcome. For a correction, open an issue w
 1. Identify the exact release or commit, task, split, scoring protocol and aggregation rule. Check the source terms. Keep a new protocol separate when measurements cannot be directly compared.
 2. Add aggregate measurements to `site/data.js` or a short published table in `site/catalog.js`. A rendered row contains the entry name, context string and one finite number for each metric. Use the original precision. Add a separate view for measurements with different units or ranking directions. Do not substitute zero for missing data.
 3. Define the field, bilingual title and metric, precision, direction, unit, scope, limitations and source link in `site/catalog.js`. The default direction is higher. Set `lower: true` for error or cost. Keep view keys and existing row identifiers stable when possible because URLs preserve selections by position.
-4. Add search terms, task names and a paper link in `site/references.js`. Distinguish protocol papers from live results. If a report has no associated paper, mark that explicitly and add a documented exception to the source test.
+4. Add search terms, task names and a paper link in `site/references.js`. Register a stable, descriptive path in `site/benchmarks.js` for a new leaderboard. Preserve existing paths and link the new page from the README. Distinguish protocol papers from live results. If a report has no associated paper, mark that explicitly and add a documented exception to the source test.
 5. Update [the provenance table](docs/SOURCES.md), snapshot totals and relevant tests. Supply a direct row-level check against the source in your pull request. Keep uncertainty estimates tied to their original evaluation.
 
 ## Verify a change
@@ -17,7 +17,8 @@ Run these checks from the repository root with Node.js 22 or later.
 ```sh
 node scripts/sources.mjs
 node tests/data.test.mjs
-node scripts/build.mjs
+node scripts/build.mjs --pages
+node tests/pages.test.mjs
 ```
 
 The browser suite is optional for data-only edits. To run it in a development checkout, install the test tools locally. These packages are unnecessary for readers.
@@ -39,6 +40,6 @@ Fork the repository, create a topic branch, commit your changes and open a pull 
 
 The [project site](https://forxhunter.github.io/biomodel-index/) is published by [GitHub Actions](https://github.com/forxhunter/biomodel-index/actions/workflows/pages.yml) from this repository. A push to `main` that changes the site, build scripts, data checks, license or publishing workflow triggers a deployment. Pull requests do not deploy.
 
-The workflow checks the data, regenerates the source notes and stops if they differ from the committed file. It builds the same single HTML file used in releases, publishes it as `index.html` and checks the live file against that build. Keep all public content in this project. The personal homepage is managed separately.
+The workflow checks the data, regenerates the source notes and stops if they differ from the committed file. It checks that each page has a unique title, description and canonical address, that its static scores match the interactive data and that the sitemap lists every view. The released offline HTML and the online `index.html` must be byte-for-byte identical. The workflow verifies the deployed homepage against that build. Keep all public content in this project. The personal homepage is managed separately.
 
 After a weekly data update, check the workflow for the pushed commit and the release download. If delivery fails, inspect the failed job before rerunning **Publish BioModel Index** on the current `main`. A retry requires no data edits or new release.

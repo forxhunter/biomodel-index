@@ -6,7 +6,8 @@ on:
     paths:
       - 'site/**'
       - 'scripts/**'
-      - 'tests/data.test.mjs'
+      - 'tests/*.test.mjs'
+      - 'docs/overview.png'
       - 'LICENSE'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -39,12 +40,11 @@ jobs:
           node tests/data.test.mjs
           node scripts/sources.mjs
           git diff --exit-code -- docs/SOURCES.md
-      - name: Package the offline build as the project homepage
+      - name: Build and check public benchmark pages and offline HTML
         id: bundle
         run: |
-          node scripts/build.mjs
-          mkdir _site
-          cp BioModel-Index.html _site/index.html
+          node scripts/build.mjs --pages
+          node tests/pages.test.mjs
           echo "digest=$(sha256sum _site/index.html | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

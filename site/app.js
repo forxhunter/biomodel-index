@@ -1,6 +1,19 @@
 /* global document, navigator, localStorage, location, history, window, getSelection, innerWidth, URLSearchParams, URL, Blob, Event, setTimeout, clearTimeout */
-const { boards, domains, caiURL, resolution, citations, tasks, directory } =
-  globalThis.BioModelIndex;
+const {
+  boards,
+  domains,
+  caiURL,
+  resolution,
+  citations,
+  tasks,
+  directory,
+  paths,
+  base,
+  ranking,
+  summary,
+  catalogLinks,
+  escapeHTML: safe,
+} = globalThis.BioModelIndex;
 const $ = (s) => document.querySelector(s);
 const path = {
   search: 'M17 17l4.5 4.5 M18.5 10.5a8 8 0 1 0-16 0 8 8 0 1 0 16 0',
@@ -39,11 +52,17 @@ try {
 }
 const L = (en, cn) => (zh ? cn : en),
   T = (v) => (Array.isArray(v) ? v[+zh] : v);
-const safe = (s) =>
-  String(s).replace(
-    /[&<>"']/g,
-    (a) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[a],
-  );
+const initialTitle = document.title;
+const entry = document.documentElement.dataset.page || 'fold';
+const prefix = new URL(base).pathname;
+const online =
+  location.protocol !== 'file:' &&
+  !!document.documentElement.dataset.page &&
+  location.pathname.startsWith(prefix);
+function href(id) {
+  if (online) return prefix + paths[id];
+  return Object.hasOwn(boards, id) ? '#boards/' + id : '#' + id;
+}
 const nav = {
   boards: ['Leaderboards', '排行榜'],
   reliability: ['Ranking reliability', '排名可靠性'],
@@ -68,14 +87,14 @@ const link = (url, name) =>
   `<a href="${url}" target="_blank" rel="noopener noreferrer">${name} ${ic('source', 14)}</a>`;
 const option = (label, id, choices) =>
   `<label class="select">${ic('sliders', 16)}<select aria-label="${label}" id="${id}">${choices}</select>${ic('down', 16)}</label>`;
-const brand = `<a class="brand" href="#boards"><img src="assets/mark.svg" alt="" width="36" height="36">BioModel<span>Index</span></a>`;
+const brand = `<a class="brand" href="${href('fold')}"><img src="assets/mark.svg" alt="" width="36" height="36">BioModel<span>Index</span></a>`;
 const modal = $('#dialog');
 let limit = 12,
   view,
   board,
   key,
   sort = 0,
-  rev = false,
+  statistics,
   mode = 'bars',
   metrics = [],
   chosen = [],
@@ -84,53 +103,66 @@ let limit = 12,
   relPick = 0;
 const label = (i) => T(board.labels[i]);
 const val = (i, k) => board.rows[i][k + 2];
-// Use the same rounding for sorting, ties, numeric labels and the comparison table.
-const rounded = (v) =>
-  Number(v.toLocaleString('en-US', { maximumFractionDigits: board.digits, useGrouping: false }));
-const format = (v, unit = true) =>
-  Number(v).toLocaleString('en-US', {
-    minimumFractionDigits: board.digits,
-    maximumFractionDigits: board.digits,
-  }) + (unit ? board.unit || '' : '');
+const format = (v, unit = true) => statistics[sort].score(v, unit);
 function paintShell() {
   document.documentElement.lang = zh ? 'zh-CN' : 'en';
-  document.title = (view === 'boards' ? T(board.title) : T(nav[view])) + ' · BioModel Index';
+  document.title =
+    online && !zh
+      ? initialTitle
+      : view === 'boards' && key === 'fold'
+        ? L(initialTitle, '生物 AI 模型评测 | BioModel Index')
+        : (view === 'boards' ? board.source + ' · ' + T(board.title) : T(nav[view])) +
+          ' | BioModel Index';
   $('#header').innerHTML =
     `<a href="#main" class="skip" data-do="skip">${L('Skip to content', '跳到正文')}</a><div class="wrap head">${brand}<nav>${Object.keys(
       nav,
     )
       .map(
         (k) =>
-          `<a class="${view === k ? 'active' : ''}" ${view === k ? 'aria-current="page"' : ''} href="#${k}">${T(nav[k])}</a>`,
+          `<a class="${view === k ? 'active' : ''}" ${view === k ? 'aria-current="page"' : ''} href="${href(k === 'boards' ? 'fold' : k)}">${T(nav[k])}</a>`,
       )
       .join('')}</nav>
  <div class="headtools">${btn('search', ic('search') + '<span>' + L('Search tasks or models', '搜索任务或模型') + '</span><kbd>' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K') + '</kbd>', 'search', L('Search tasks or models', '搜索任务或模型'))}
  ${btn('lang', ic('lang', 17) + '<b>' + L('中文', 'EN') + '</b>', 'language', L('切换到中文', 'English'))}${btn('menu', ic('menu', 22), 'menub', L('Menu', '菜单'))}</div></div>`;
   $('#foot').innerHTML =
-    `<div class="linkrow"><a href="https://forxhunter.github.io/">Tianyu Wu</a>${link('https://github.com/forxhunter/biomodel-index', L('Contribute on GitHub', '在 GitHub 贡献'))}</div><span>${L('v0.2.0 · 31 Dec 2026', 'v0.2.0 · 2026 年 12 月 31 日')}</span>`;
+    `<div class="linkrow"><a href="https://forxhunter.github.io/">Tianyu Wu</a>${link('https://github.com/forxhunter/biomodel-index', L('Contribute on GitHub', '在 GitHub 贡献'))}${online ? `<a href="${prefix}sitemap.xml">${L('Sitemap', '站点地图')}</a>` : ''}</div><span>${L('v0.3.0 · 31 Dec 2026', 'v0.3.0 · 2026 年 12 月 31 日')}</span>`;
 }
 function hero(title) {
   return `<section class="hero"><h1>${title}</h1></section>`;
 }
 function route() {
   limit = 12;
-  let [page, boardKey] = location.hash.slice(1).split('?')[0].split('/');
+  const fallback = online ? entry : 'fold';
+  const defaultRoute = Object.hasOwn(boards, fallback) ? 'boards/' + fallback : fallback;
+  let [page, boardKey] = (location.hash.slice(1).split('?')[0] || defaultRoute).split('/');
   view = Object.hasOwn(nav, page) ? page : 'boards';
   if (view === 'boards') {
     key = Object.hasOwn(boards, boardKey) ? boardKey : 'fold';
     board = boards[key];
     sort = 0;
-    rev = false;
+    statistics = board.labels.map((_, k) => ranking(board, k));
     filter = '';
     slice = 0;
     chosen = [];
     mode = 'bars';
     metrics = board.labels.slice(0, 3).map((_, i) => i);
   }
-  restore(new URLSearchParams(location.hash.split('?')[1]));
+  // Preserve bookmarks made before each benchmark had its own URL.
+  const id = view === 'boards' ? key : view;
+  if (online && entry !== id) {
+    location.replace(href(id) + location.hash);
+    return;
+  }
+  const state = new URLSearchParams(location.hash.split('?')[1]);
+  restore(state);
   modal.close();
   render();
   window.scrollTo(0, 0);
+  if (view === 'boards' && state.has('detail')) {
+    const [i] = nums(state.get('detail'), board.rows.length);
+    if (i !== undefined) detail(i);
+    saveState();
+  }
 }
 function render() {
   paintShell();
@@ -141,7 +173,13 @@ function render() {
 }
 function dashboard() {
   $('#main').innerHTML =
-    hero(L('Biological AI Benchmarks', '生物 AI 模型评测')) +
+    hero(
+      key === 'fold'
+        ? L('Biological AI Benchmarks', '生物 AI 模型评测')
+        : safe(board.source) +
+            ' · ' +
+            (key === 'gym' ? L('Zero-shot variant effects', '零样本突变效应') : T(board.title)),
+    ) +
     `${option(
       L('Choose a field', '选择领域'),
       'field',
@@ -154,27 +192,23 @@ function dashboard() {
     )}<div class="domains">${Object.keys(domains)
       .map(
         (g) =>
-          `<a href="#boards/${Object.keys(boards).find((id) => boards[id].group === g)}" ${g === board.group ? 'aria-current="true"' : ''} class="${g === board.group ? 'active' : ''}">${ic(g, 20)}${T(domains[g])}</a>`,
+          `<a href="${href(Object.keys(boards).find((id) => boards[id].group === g))}" ${g === board.group ? 'aria-current="true"' : ''} class="${g === board.group ? 'active' : ''}">${ic(g, 20)}${T(domains[g])}</a>`,
       )
       .join('')}</div>
  <section class="panel" id="panel"></section>
  <section class="results"><div class="row toolrow"><h2>${L('Model rankings', '模型排名')}</h2>
  <div class="controls"><label class="filter">${ic('search', 17)}<input aria-label="${L('Filter models', '筛选模型')}" id="filter" type="search" placeholder="${L('Filter models', '筛选模型')}"></label><span id="compare"></span>${btn('csv', ic('export', 17) + L('Export CSV', '导出 CSV'), 'button')}</div></div>
- ${tableBox(L('Model rankings', '模型排名'), 'table')}</div><div class="under">${L('Select two to four entries to compare. Ties share a rank at the displayed precision.', '勾选 2 到 4 个条目进行对比。显示分数相同的模型并列。')}</div></section>
- <aside class="further"><details><summary>${L('How scores are calculated', '评分与数据说明')}</summary><p>${T(board.note)}</p>${paper(board.source)}</details></aside>`;
+ ${tableBox(L('Model rankings', '模型排名'), 'table')}</div><div class="under">${L('Select two to four entries to compare. Ranks, gaps and the median use the full leaderboard at the displayed precision. Ties share a rank.', '勾选 2 至 4 个条目对比。名次、差距和中位数按完整榜单的显示精度计算，同分并列。')}${board.unit === '%' && !zh ? ' Gaps are in percentage points (pp).' : ''}</div></section>
+ <aside class="further"><details><summary>${L('How scores are calculated', '评分与数据说明')}</summary><p>${T(board.note)}</p>${paper(board.source)}</details></aside>${catalogLinks(href, zh)}`;
   $('#filter').value = filter;
   refresh();
 }
 function ordered(all = false) {
-  const m = board.rows.map((r, i) => i);
-  const num = (i) => rounded(val(i, sort));
-  return m
-    .sort((a, b) => (num(b) - num(a)) * (board.lower ? -1 : 1) * (rev && !all ? -1 : 1))
-    .filter(
-      (i) =>
-        all ||
-        board.rows[i].slice(0, 2).join(' ').toLowerCase().includes(filter.toLowerCase().trim()),
-    );
+  return statistics[sort].order.filter(
+    (i) =>
+      all ||
+      board.rows[i].slice(0, 2).join(' ').toLowerCase().includes(filter.toLowerCase().trim()),
+  );
 }
 function title(i) {
   return `<span>${safe(board.rows[i][0])}</span>`;
@@ -206,6 +240,7 @@ function chart() {
  <div class="controls">${board.labels.length > 1 ? btn('metrics', ic('sliders') + L('Metrics', '指标'), 'button picker') : ''}
  <div class="seg">${['bars', 'grid'].map((k) => btn('mode:' + k, ic(k, 17), mode === k ? 'active' : '', k === 'bars' ? L('Bar chart', '柱状图') : L('Heatmap', '热力图'))).join('')}</div>
  ${btn('full', ic('full', 17), 'button icon', L('Expand chart', '放大图表'))}</div></div>
+ ${summary(board, sort, statistics[sort], zh)}
  <div class="chartbody">${chartContents(sel)}</div>
  <div class="chartfoot"><div class="footleft">${link(board.url, board.source)}<span>${T(board.meta).replace(' · ', zh ? '，' : ', ')}</span></div>
  <div class="pager">${m.length > 6 ? btn('prev', ic('right', 16), 'prev' + (slice === 0 ? ' off' : ''), L('Previous', '上一组')) + '<span>' + (slice + 1) + '–' + (slice + sel.length) + ' / ' + m.length + '</span>' + btn('next', ic('right', 16), slice + 6 >= m.length ? 'off' : '', L('Next', '下一组')) : ''}</div>
@@ -235,7 +270,7 @@ function chartContents(sel) {
   const perc = (x) => ((x / step - lo) / (hi - lo)) * 100;
   const ticks = Array.from({ length: hi - lo + 1 }, (_, j) => lo + j);
   const legend = `<div class="legend">${metricButtons()}</div>`;
-  const matrix = `<div class="matrix" style="--n:${metrics.length}"><div class="mhead"><span>${L('Model', '模型')}</span>${metrics.map((k) => btn('metric:' + k, `<i style="background:${colors[k]}"></i>${label(k)}`)).join('')}</div>${sel
+  const matrix = `<div class="matrix" style="--n:${metrics.length}"><div class="mhead"><span>${L('Model', '模型')}</span>${metrics.map((k) => btn('metric:' + k, `<i style="background:${colors[k]}"></i>${label(k)}`, sort === k ? 'on' : '')).join('')}</div>${sel
     .map(
       (i) =>
         `<button class="mrow" data-do="detail:${i}">${title(i)}${metrics
@@ -247,16 +282,16 @@ function chartContents(sel) {
     )
     .join('')}</div>`;
   if (mode === 'grid')
-    return `<div class="heatwrap"><div class="heat" style="--n:${metrics.length}"><div></div>${metrics.map((k) => btn('metric:' + k, label(k), 'heathead')).join('')}${sel
+    return `<div class="heatwrap"><div class="heat" style="--n:${metrics.length}"><div></div>${metrics.map((k) => btn('metric:' + k, label(k), sort === k ? 'heathead on' : 'heathead')).join('')}${sel
       .map(
         (i) =>
           btn('detail:' + i, title(i), 'heatrow') +
           metrics
             .map((k) => {
-              let nums = ordered(true).map((j) => val(j, k)),
+              let nums = statistics[k].values,
                 lo = Math.min(...nums),
                 hi = Math.max(...nums),
-                d = (val(i, k) - lo) / (hi - lo || 1);
+                d = (nums[i] - lo) / (hi - lo || 1);
               return `<button data-do="detail:${i}" style="background:rgba(18,156,142,${0.07 + 0.42 * (board.lower ? 1 - d : d)})">${format(val(i, k))}</button>`;
             })
             .join(''),
@@ -290,20 +325,26 @@ function empty() {
   return `<div class="empty">${btn('reset', L('Clear filter', '清除筛选'), 'textbutton')}</div>`;
 }
 function rank(i, k) {
-  return (
-    1 +
-    board.rows.filter((r) => (rounded(r[k + 2]) - rounded(val(i, k))) * (board.lower ? -1 : 1) > 0)
-      .length
-  );
+  return statistics[k].ranks[i];
+}
+function scoreCell(i, k) {
+  const r = statistics[k],
+    top = r.ranks[i] === 1;
+  const gap = top
+    ? r.leaders.length > 1
+      ? L('Joint leader', '并列第一')
+      : L('Leader', '第一名')
+    : L('Gap ', '距榜首 ') + r.gap(r.gaps[i], zh);
+  return `<td class="${top ? 'best ' : ''}${k === sort ? 'ranked' : ''}">${format(val(i, k))}${k === sort ? `<small>${gap}</small>` : ''}</td>`;
 }
 function tableBox(name, id = '') {
   return `<div class="tablebox" role="region" aria-label="${name}" tabindex="0" ${id ? 'id="' + id + '"' : ''}>`;
 }
 function table() {
   const order = ordered();
-  const ks = metrics.includes(sort) ? metrics : [sort, ...metrics];
+  const ks = [sort, ...metrics.filter((k) => k !== sort)];
   $('#table').innerHTML = order.length
-    ? `<table class="rank"><thead><tr><th></th><th>${L('Rank', '排名')}</th><th>${L('Model', '模型')}</th>${ks.map((k) => `<th aria-sort="${k === sort ? (rev !== !!board.lower ? 'ascending' : 'descending') : 'none'}"><button class="${k === sort ? 'sorted' : ''}" data-do="sort:${k}"><i style="background:${colors[k]}"></i>${label(k)}${ic(k === sort ? (rev !== !!board.lower ? 'asc' : 'desc') : 'sort', 15)}</button></th>`).join('')}<th></th></tr></thead>
+    ? `<table class="rank"><thead><tr><th></th><th>${L('Rank', '排名')}</th><th>${L('Model', '模型')}</th>${ks.map((k) => `<th aria-sort="${k === sort ? (board.lower ? 'ascending' : 'descending') : 'none'}"><button class="${k === sort ? 'sorted' : ''}" data-do="sort:${k}"><i style="background:${colors[k]}"></i>${label(k)}${ic(k === sort ? (board.lower ? 'asc' : 'desc') : 'sort', 15)}</button></th>`).join('')}<th></th></tr></thead>
  <tbody>${order
    .slice(0, limit)
    .map(
@@ -311,7 +352,7 @@ function table() {
        i,
      ) => `<tr data-do="detail:${i}" class="${chosen.includes(i) ? 'selected' : ''}"><td><label><input type="checkbox" aria-label="${L('Compare ', '对比 ') + safe(board.rows[i][0])}" data-do="choose:${i}" ${chosen.includes(i) ? 'checked' : ''}></label></td><td>${rank(i, sort)}</td>
  <td><button class="model" data-do="detail:${i}"><span class="mobilerank">#${rank(i, sort)}</span>${title(i)}</button>${board.rows[i][1] && board.group !== 'cell' ? `<small>${safe(board.rows[i][1])}</small>` : ''}</td>
- ${ks.map((k) => `<td class="${rank(i, k) === 1 ? 'best' : ''}">${format(val(i, k))}</td>`).join('')}<td>${btn('detail:' + i, ic('right', 16), 'info', L('Model details', '模型详情'))}</td></tr>`,
+ ${ks.map((k) => scoreCell(i, k)).join('')}<td>${btn('detail:' + i, ic('right', 16), 'info', L('Model details', '模型详情'))}</td></tr>`,
    )
    .join('')}</tbody></table>`
     : empty();
@@ -366,7 +407,7 @@ function method() {
 }
 function boardLink(k) {
   const b = boards[k];
-  return `<a href="#boards/${k}" class="item" data-close="1">${ic(b.group, 20)}<span><strong>${T(tasks[k])}</strong><small>${b.source} · ${T(b.metric)}</small></span>${ic('right', 15)}</a>`;
+  return `<a href="${href(k)}" class="item" data-close="1">${ic(b.group, 20)}<span><strong>${T(tasks[k])}</strong><small>${b.source} · ${T(b.metric)}</small></span>${ic('right', 15)}</a>`;
 }
 function findResults(q, within = false) {
   const term = q.trim().toLowerCase(),
@@ -471,6 +512,10 @@ function csv() {
       ...board.labels.map(T),
       'Source',
       'Paper',
+      'Ranked by',
+      'Rank',
+      'Gap to best',
+      'Gap unit',
     ],
     ...ordered().map((i) => [
       board.source,
@@ -481,6 +526,10 @@ function csv() {
       ...board.rows[i].slice(2),
       board.url,
       citations[board.source]?.[2] || '',
+      label(sort),
+      rank(i, sort),
+      statistics[sort].gaps[i],
+      board.unit === '%' ? 'percentage points' : board.unit?.trim() || T(board.metric),
     ]),
   ];
   const u = URL.createObjectURL(
@@ -566,7 +615,7 @@ function restore(p) {
     const valid = nums(p.get('m'), board.labels.length);
     if (valid.length && valid.length <= 3) metrics = valid;
     sort = metrics.includes(Number(p.get('sort'))) ? Number(p.get('sort')) : metrics[0];
-    rev = p.get('order') === 'reverse';
+
     mode = p.get('view') === 'grid' ? 'grid' : 'bars';
     filter = p.get('q') || '';
     limit = Math.min(
@@ -588,7 +637,7 @@ function saveState() {
   if (view === 'boards') {
     if (mode !== 'bars') p.set('view', mode);
     if (sort) p.set('sort', sort);
-    if (rev) p.set('order', 'reverse');
+
     if (slice) p.set('page', slice / 6 + 1);
     if (
       metrics.join() !=
@@ -696,7 +745,10 @@ document.addEventListener('click', (e) => {
       return dialog(
         L('Menu', '菜单'),
         Object.keys(nav)
-          .map((k) => `<a class="item" data-close href="#${k}">${T(nav[k])}${ic('right')}</a>`)
+          .map(
+            (k) =>
+              `<a class="item" data-close href="${href(k === 'boards' ? 'fold' : k)}">${T(nav[k])}${ic('right')}</a>`,
+          )
           .join(''),
       );
     case 'full':
@@ -729,7 +781,6 @@ document.addEventListener('click', (e) => {
       metrics = selected;
       if (!metrics.includes(sort)) {
         sort = metrics[0];
-        rev = false;
       }
       slice = 0;
       modal.close();
@@ -754,7 +805,6 @@ document.addEventListener('click', (e) => {
       break;
     case 'sort':
     case 'metric':
-      rev = a === 'sort' && sort === i ? !rev : false;
       sort = i;
       slice = 0;
       refresh();
@@ -769,6 +819,10 @@ document.addEventListener('click', (e) => {
     case 'goto':
       modal.close();
       if (view !== 'boards' || x !== key) {
+        if (online) {
+          location.assign(href(x) + '#boards/' + x + '?detail=' + y);
+          return;
+        }
         history.pushState(null, '', '#boards/' + x);
         route();
       }
@@ -798,7 +852,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('change', (e) => {
   if (e.target.id === 'field') {
-    location.hash = 'boards/' + Object.keys(boards).find((k) => boards[k].group === e.target.value);
+    location.assign(href(Object.keys(boards).find((k) => boards[k].group === e.target.value)));
   }
   if (e.target.hasAttribute('data-m')) {
     const a = document.querySelectorAll('[data-m]:checked').length;

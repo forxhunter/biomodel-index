@@ -1638,3 +1638,134 @@ footer a {
     grid-template-columns: minmax(0, 1fr) repeat(var(--n), minmax(0, 1fr));
   }
 }
+
+/* One scale and one ranking population per measure. */
+.score-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  column-gap: var(--s5);
+  row-gap: var(--s3);
+  margin: var(--s4) var(--s6) 0;
+  padding: var(--s3) var(--s4);
+  background: var(--surface);
+  border-radius: var(--radius);
+  font-size: var(--small);
+  overflow-wrap: anywhere;
+}
+.score-summary dt {
+  color: var(--muted);
+  font-size: var(--detail);
+}
+.score-summary dd {
+  margin: var(--s1) 0 0;
+  font-size: var(--body);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.score-summary strong {
+  color: #00685f;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.winner dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s2);
+}
+.ranked {
+  background: #f6faf9;
+  font-weight: 600;
+}
+.ranked small {
+  font-weight: 400;
+}
+.ranked.best,
+.ranked.best small {
+  color: #00685f;
+  font-weight: 600;
+}
+.ranked.best {
+  background: var(--active);
+}
+.rank tr:hover .ranked,
+.rank tr.selected .ranked {
+  background: inherit;
+}
+.legendItem.on,
+.mhead .on,
+.heathead.on {
+  color: #00685f;
+  font-weight: 600;
+}
+.task-index {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--s6);
+}
+.task-index p {
+  margin: var(--s2) 0 var(--s6);
+  font-size: var(--small);
+}
+.task-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s6);
+}
+.task-groups h3 {
+  font-size: var(--body);
+  margin-bottom: var(--s1);
+}
+.task-groups a {
+  display: flex;
+  justify-content: start;
+  min-height: var(--s10);
+  font-size: var(--small);
+  padding-block: var(--s2);
+  overflow-wrap: anywhere;
+}
+.static-view > p,
+.static-view > h2,
+.static-view > .tablebox {
+  margin-bottom: var(--s4);
+}
+.static-view .tablebox {
+  overflow: auto;
+}
+.static-view :is(td, th):nth-child(2) {
+  text-align: left;
+}
+.static-view .task-index {
+  margin-top: var(--s6);
+}
+@media (max-width: 959px) {
+  .score-summary {
+    margin-inline: var(--s5);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+    column-gap: var(--s3);
+  }
+  .score-summary dd {
+    font-size: var(--small);
+  }
+}
+@media (max-width: 839px) {
+  .task-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 699px) {
+  .score-summary {
+    margin-inline: var(--s3);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: var(--s3);
+    column-gap: var(--s2);
+  }
+  .score-summary .winner {
+    grid-column: span 2;
+  }
+  .task-groups {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+  }
+  .task-groups a {
+    min-height: var(--s11);
+  }
+}

@@ -5,6 +5,7 @@ import { Script } from 'node:vm';
 import '../site/data.js';
 import '../site/catalog.js';
 import '../site/references.js';
+import '../site/benchmarks.js';
 
 const { boards, domains, tasks, resolution, directory, citations } = globalThis.BioModelIndex;
 const https = (url) => assert.equal(new URL(url).protocol, 'https:', url);
@@ -12,7 +13,7 @@ const https = (url) => assert.equal(new URL(url).protocol, 'https:', url);
 test('All data are local and the browser script parses', () => {
   const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
   const files = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(files, ['data.js', 'catalog.js', 'references.js', 'app.js']);
+  assert.deepEqual(files, ['data.js', 'catalog.js', 'references.js', 'benchmarks.js', 'app.js']);
   for (const name of files) {
     const file = new URL('../site/' + name, import.meta.url);
     assert.ok(existsSync(file));
@@ -123,4 +124,56 @@ test('PathoROB uses only the original cohort and keeps the source mean', () => {
     );
     assert.ok(Math.abs(avg - (tcga + cam + esca) / 3) <= 0.001001);
   }
+});
+
+const { ranking } = globalThis.BioModelIndex;
+test('All metrics put the best observed performance first and share displayed ties', () => {
+  for (const b of Object.values(boards)) {
+    for (const [k] of b.labels.entries()) {
+      const r = ranking(b, k);
+      const values = b.rows.map((row) =>
+        Number(
+          row[k + 2].toLocaleString('en-US', {
+            maximumFractionDigits: b.digits,
+            useGrouping: false,
+          }),
+        ),
+      );
+      const sorted = [...values].sort((x, y) => (b.lower ? x - y : y - x));
+      assert.deepEqual(
+        r.order.map((i) => r.values[i]),
+        sorted,
+      );
+      for (const [i, v] of values.entries()) {
+        assert.equal(r.ranks[i], sorted.indexOf(v) + 1);
+        assert.ok(Math.abs(r.gaps[i] - Math.abs(v - sorted[0])) < 1e-9);
+      }
+      const n = values.length;
+      assert.ok(
+        Math.abs(r.median - (sorted[Math.floor((n - 1) / 2)] + sorted[Math.floor(n / 2)]) / 2) <
+          1e-9,
+      );
+    }
+  }
+});
+test('Percentage points, error, negative scores and joint first place', () => {
+  const fold = ranking(boards.fold, 0);
+  assert.equal(fold.gap(fold.gaps[fold.order[1]]), '2.97 pp');
+  assert.equal(fold.median, 68.39);
+  const runtime = ranking(boards.runtime, 0);
+  assert.equal(runtime.values[runtime.order[0]], 50);
+  assert.equal(runtime.gap(runtime.gaps[runtime.order[1]]), '82 s');
+  const b = {
+    rows: [
+      ['a', '', -0.1211],
+      ['b', '', -0.1208],
+      ['c', '', -0.152],
+    ],
+    digits: 3,
+  };
+  const r = ranking(b, 0);
+  assert.deepEqual(r.ranks, [1, 1, 3]);
+  assert.deepEqual(r.gaps, [0, 0, 0.031]);
+  const singleton = ranking({ ...b, rows: b.rows.slice(0, 1) }, 0);
+  assert.equal(singleton.median, -0.121);
 });

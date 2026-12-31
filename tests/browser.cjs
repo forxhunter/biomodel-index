@@ -44,6 +44,14 @@ const { chromium } = require('playwright'),
     };
     await go('boards/fold');
     await qa('leaderboard');
+    expect(
+      (await p.locator('.score-summary').innerText()).includes('2.97 pp'),
+      'percentage point lead',
+    );
+    expect(
+      (await p.locator('.score-summary').innerText()).includes('68.39%'),
+      'median over all entries',
+    );
     await p.keyboard.press('Tab');
     await p.keyboard.press('Enter');
     expect(await p.evaluate(() => document.activeElement.id === 'main'), 'skip link');
@@ -104,8 +112,8 @@ const { chromium } = require('playwright'),
     await click('sort:2');
     await p.reload();
     expect(
-      (await p.locator('.rank tbody .model').first().innerText()).includes('OpenFold'),
-      'sort asc',
+      (await p.locator('.rank tbody .model').first().innerText()).includes('AlphaFold 3'),
+      'selecting the same metric keeps the best entry first',
     );
     await p.locator('tr label').first().click();
     expect(!(await p.locator('dialog').isVisible()), 'checkbox target');
@@ -180,11 +188,30 @@ const { chromium } = require('playwright'),
         await click('prev');
         await click('sort:0');
         expect(
-          (await p.locator('.rank tbody .model').first().innerText()).includes('trRosettaRNA'),
-          'negative score sort',
+          (await p.locator('.rank tbody .model').first().innerText()).includes('Protenix-v1'),
+          'the least negative score stays first',
         );
       }
     }
+    await go('boards/runtime?order=reverse');
+    expect(
+      (await p.locator('.rank tbody .model').first().innerText()).includes('ESMCFold2-Fast'),
+      'low duration first',
+    );
+    expect((await p.locator('.score-summary').innerText()).includes('82 s'), 'absolute time lead');
+    await go('boards/gym');
+    expect(
+      (await p.locator('.score-summary').innerText()).includes('2 tied for first'),
+      'joint leaders',
+    );
+    await p.fill('#filter', 'ESM');
+    expect(
+      (await p.locator('.score-summary').innerText()).includes('97 entries'),
+      'filter keeps population',
+    );
+    await go('boards/hest');
+    await click('sort:1');
+    expect((await p.locator('.score-summary .scope dt').innerText()) === 'IDC', 'full metric name');
     await go('reliability');
     await qa('reliability');
     await click('rel:4');
