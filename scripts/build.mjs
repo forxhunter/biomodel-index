@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { createHash } from 'node:crypto';
-import { renderPage, sitemap } from './pages.mjs';
+import { renderPage, sitemap, url } from './pages.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const input = resolve(root, 'site');
@@ -68,5 +68,6 @@ if (process.argv.includes('--pages')) {
     writeFileSync(resolve(dir, 'index.html'), id === 'fold' ? home : renderPage(subpage, id));
   }
   writeFileSync(resolve(dist, 'sitemap.xml'), sitemap);
+  writeFileSync(resolve(dist, 'sitemap.txt'), Object.keys(paths).map(url).join('\n') + '\n');
   copyFileSync(resolve(root, 'docs/overview.png'), resolve(dist, 'overview.png'));
 }

@@ -17,6 +17,7 @@ test('Every published route has a distinct crawlable page, a canonical URL and a
   const ids = Object.keys(paths);
   assert.deepEqual(new Set(ids), new Set([...Object.keys(boards), 'sources', 'reliability']));
   const urls = Array.from(read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]);
+  assert.equal(read('sitemap.txt'), urls.join('\n') + '\n', 'One URL per line in XML order');
   assert.deepEqual(urls.sort(), ids.map(url).sort());
   assert.equal(new Set(urls).size, ids.length);
   const titles = new Set(),
